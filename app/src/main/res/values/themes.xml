@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.AnvarsSmartDrum" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:statusBarColor">#0c0f15</item>
+        <item name="android:navigationBarColor">#0c0f15</item>
+        <item name="android:windowBackground">#0c0f15</item>
+    </style>
+</resources>
