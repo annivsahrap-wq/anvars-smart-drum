@@ -16,16 +16,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Fetch and unpack web app asset (v2.5 + GeoGlide)
+      - name: Fetch and unpack web app asset (v2.6 + GeoGlide + Swara Mixer)
         run: |
           mkdir -p app/src/main/assets
-          curl -fL "https://drive.google.com/uc?export=download&id=107tho8mU9iBTUxRRSEhe7MllK9k9lauw" -o /tmp/index.html.gz
+          curl -fL "https://drive.google.com/uc?export=download&id=1nGYGOG1EpsheqmQ4TZCyrJblJ6kcn63s" -o /tmp/index.html.gz
           ls -lh /tmp/index.html.gz
           gunzip -c /tmp/index.html.gz > app/src/main/assets/index.html
           ls -lh app/src/main/assets/index.html
           grep -q "<!DOCTYPE html>" app/src/main/assets/index.html
           grep -q "</html>" app/src/main/assets/index.html
           grep -q "geoGlideFrame" app/src/main/assets/index.html
+          grep -q "btnSwaraCheatToggle" app/src/main/assets/index.html
+          grep -q "btnPadRollToggle" app/src/main/assets/index.html
+          grep -q "studioRecModeSelect" app/src/main/assets/index.html
+          grep -q "btnCustomToneFolder" app/src/main/assets/index.html
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -42,26 +46,27 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Prepare APK filename
-        run: cp app/build/outputs/apk/debug/app-debug.apk anvars-smart-drum-v2.5.0-geoglide.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk anvars-smart-drum-v2.6.0-geoglide.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: anvars-smart-drum-v2.5.0-geoglide-apk
-          path: anvars-smart-drum-v2.5.0-geoglide.apk
+          name: anvars-smart-drum-v2.6.0-geoglide-apk
+          path: anvars-smart-drum-v2.6.0-geoglide.apk
 
       - name: Publish GitHub Release with direct APK download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.5.0
-          name: "Anvar's Smart Drum v2.5.0 (GeoGlide Studio + DR-770 + Mic Fix)"
+          tag_name: v2.6.0
+          name: "Anvar's Smart Drum v2.6.0 (GeoGlide + Recorder + Bulk Tones + Swara Mixer)"
           body: |
-            Direct installable Android APK for **Anvar's Smart Drum v2.5.0 × GeoGlide Studio**.
-            What's new in v2.5.0:
-            - **NEW: GeoGlide Studio inside KEYS tab** (with a one-tap `GeoGlide (32 Acoustic)` / `Classic Piano (40 Tones)` switch)
-            - Slim `64px` brushed-metal GeoShred-style console with `4 / 5 / 6 / 7` string rows, Expression XY pad, Vibrato strip, Delay, Ensemble, Octave, Tanpura drone, and Raga/Scale dropdowns (Kiravani, Kalyani, Mohanam, Hamsadhwani, Mayamalava, Shankarabh., Shivaranjani, Major, Minor, Pentatonic, Chromatic)
-            - Upgraded dual-formant acoustic sound engine across all 32 instruments (Nadaswaram, Violin, Flute, Veena, Sitar, Sarangi, Guitar, Piano, etc.) with instant note-off release
-            - **100% preserved** from v2.4.0: Native `RECORD_AUDIO` Mic Studio & Pitch Finder, recursive folder import (`ACTION_OPEN_DOCUMENT_TREE`), Boss DR-770 16-pad MIDI layout, Ahuja-style Mixer & FX console, Sound DB, Sampler, and JSON Backup/Restore
-          files: anvars-smart-drum-v2.5.0-geoglide.apk
+            Direct installable Android APK for **Anvar's Smart Drum v2.6.0 × GeoGlide Studio**.
+            What's new in v2.6.0:
+            - **KEYS Audio Recorder:** `GeoGlide + Beat`, `GeoGlide Only`, `Piano + Beat`, `Piano Only`, `Mic + Beat`, `Mic Only` with Takes drawer (`Play`, `↓ Save`, `×`)
+            - **Bulk & Folder Tone Upload** for GeoGlide & Classic Piano (multi-file `↑ Tones`, native Android `📁 Folder` picker, offline IndexedDB storage, auto root-note detection from filenames)
+            - **DRUM PADS:** Per-pad `Rep` dropdown (`Off`, `1/2`, `1/4`, `1/8`, `1/16`, `1/32`), hold-to-stutter `ROLL` bar, and `1/2` & `1/4` beat divisions
+            - **MIXER:** Swara Sound Guide (one-tap EQ/LUFS presets, live BPM-synced Delay, Auto-Pan Map, and cheat sheet reference drawer)
+            - **100% preserved** from v2.4/v2.5: Boss DR-770 16-pad MIDI bridge, native `RECORD_AUDIO` Mic Studio & Pitch Finder, recursive folder import, Sound DB, Sampler, and JSON Backup/Restore
+          files: anvars-smart-drum-v2.6.0-geoglide.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
