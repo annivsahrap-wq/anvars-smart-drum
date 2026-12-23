@@ -1,0 +1,111 @@
+name: Build Anvar's Smart Drum Windows EXE
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - '.github/workflows/build-exe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Prepare Electron desktop wrapper with auto-granted Web MIDI + SysEx
+        shell: pwsh
+        run: |
+          mkdir -p desktop
+          curl.exe -fL "https://drive.google.com/uc?export=download&id=1-Fxb5EOhO_inwDGpmves5F0a9gdpt5mS" -o desktop/index.html.gz
+          node -e "const fs=require('fs'),z=require('zlib'); fs.writeFileSync('desktop/index.html', z.gunzipSync(fs.readFileSync('desktop/index.html.gz')));"
+          Remove-Item desktop/index.html.gz
+          ls desktop/index.html
+
+          @'
+          const { app, BrowserWindow, session } = require('electron');
+          const path = require('path');
+
+          function createWindow() {
+            const ses = session.defaultSession;
+            ses.setPermissionRequestHandler((webContents, permission, callback) => callback(true));
+            ses.setPermissionCheckHandler(() => true);
+
+            const win = new BrowserWindow({
+              width: 1400,
+              height: 860,
+              minWidth: 980,
+              minHeight: 620,
+              title: "Anvar's Smart Drum v2.9.3 — Boss DR-770 Studio",
+              backgroundColor: '#0b0f17',
+              autoHideMenuBar: true,
+              webPreferences: {
+                contextIsolation: true,
+                nodeIntegration: false,
+                sandbox: false
+              }
+            });
+
+            win.loadFile(path.join(__dirname, 'index.html'));
+          }
+
+          app.whenReady().then(createWindow);
+          app.on('window-all-closed', () => {
+            if (process.platform !== 'darwin') app.quit();
+          });
+          '@ | Set-Content -Path desktop/main.js -Encoding UTF8
+
+          @'
+          {
+            "name": "anvars-smart-drum",
+            "version": "2.9.3",
+            "description": "Anvar's Smart Drum x GeoGlide Studio with Boss DR-770 Bridge",
+            "main": "main.js",
+            "author": "Anvar Deen",
+            "build": {
+              "appId": "com.anvar.smartdrum",
+              "productName": "AnvarsSmartDrum",
+              "files": ["main.js", "index.html"],
+              "win": {
+                "target": [
+                  { "target": "portable", "arch": ["x64"] }
+                ]
+              },
+              "portable": {
+                "artifactName": "AnvarsSmartDrum-v2.9.3-Windows-x64.exe"
+              }
+            }
+          }
+          '@ | Set-Content -Path desktop/package.json -Encoding UTF8
+
+      - name: Install Electron & electron-builder
+        working-directory: desktop
+        run: npm install --save-dev electron@31.6.0 electron-builder@24.13.3
+
+      - name: Build Portable Windows EXE
+        working-directory: desktop
+        run: npx electron-builder --win portable --x64
+
+      - name: Upload EXE artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnvarsSmartDrum-v2.9.3-Windows-x64-exe
+          path: desktop/dist/AnvarsSmartDrum-v2.9.3-Windows-x64.exe
+
+      - name: Attach Windows EXE to GitHub Release v2.9.3
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.9.3
+          files: desktop/dist/AnvarsSmartDrum-v2.9.3-Windows-x64.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
